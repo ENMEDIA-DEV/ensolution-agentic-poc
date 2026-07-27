@@ -24,6 +24,11 @@ node_modules/
 samconfig.toml
 cdk.out/
 
+# AgentCore 배포 산출물 (agentcore configure/deploy 자동생성 — 계정정보 포함 가능, 비공개)
+.bedrock_agentcore.yaml
+.dockerignore
+Dockerfile
+
 # 빌드 / 임시 / 산출물(데이터 포함 가능)
 dist/
 build/
@@ -48,3 +53,4 @@ CLAUDE.md
 *.class
 .gradle/
 .kotlin/
+.bedrock_agentcore/
