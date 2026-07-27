@@ -111,12 +111,33 @@ def _list_advertisers(page: int = 0, size: int = 100) -> dict:
     }
 
 
+def _sanitize_report_config(data):
+    if not isinstance(data, dict):
+        return data
+    out = dict(data)
+    customers = []
+    for c in (data.get("serviceNaverCustomers") or []):
+        if not isinstance(c, dict):
+            continue
+        nested = c.get("serviceNaverCustomer")
+        cid = nested.get("id") if isinstance(nested, dict) else c.get("serviceNaverCustomerId")
+        customers.append(
+            {
+                "service_naver_customer_id": cid,
+                "bizmoneyOrder": c.get("bizmoneyOrder"),
+                "exhaustOrder": c.get("exhaustOrder"),
+            }
+        )
+    out["serviceNaverCustomers"] = customers
+    return out
+
+
 def _get_report_config(service_id: int, report_id: int) -> dict:
     try:
         data = _get_client().get_report(service_id, report_id)
     except DdalkkakError as err:
         return _error_payload(service_id, err)
-    return {"status": "success", "service_id": service_id, "report_config": data}
+    return {"status": "success", "service_id": service_id, "report_config": _sanitize_report_config(data)}
 
 
 def _get_campaign_stats(service_id, service_naver_customer_ids, start_at=None, end_at=None, metrics=None) -> dict:
@@ -295,7 +316,7 @@ def _week_stats(service_id, ncids, weeks_ago):
     return start, end, result
 
 
-def _weekly_metrics(service_id, ncids) -> dict:
+def _weekly_metrics(service_id, ncids, last_weeks_ago=1, prev_weeks_ago=2) -> dict:
     if not ncids:
         return {
             "status": "error",
@@ -304,7 +325,7 @@ def _weekly_metrics(service_id, ncids) -> dict:
             "message": "service_naver_customer_ids가 비어있습니다",
         }
 
-    lw_start, lw_end, lw = _week_stats(service_id, ncids, 1)
+    lw_start, lw_end, lw = _week_stats(service_id, ncids, last_weeks_ago)
     if lw["status"] == "error":
         return {**lw, "stage": "last_week"}
     if lw["status"] == "no_data":
@@ -320,7 +341,7 @@ def _weekly_metrics(service_id, ncids) -> dict:
     lw_daily = _daily_rows(lw["rows"])
     anomalies = _flag_anomalies(lw_daily, lw_derived)
 
-    pw_start, pw_end, pw = _week_stats(service_id, ncids, 2)
+    pw_start, pw_end, pw = _week_stats(service_id, ncids, prev_weeks_ago)
     prev_block = None
     caveat = None
     wow = None

@@ -92,9 +92,8 @@ def _snc_from_config(cfg, ncids):
     for c in cfg.get("serviceNaverCustomers") or []:
         if not isinstance(c, dict):
             continue
-        cid = c.get("serviceNaverCustomerId")
-        if cid is None:
-            cid = c.get("id")
+        nested = c.get("serviceNaverCustomer")
+        cid = nested.get("id") if isinstance(nested, dict) else c.get("serviceNaverCustomerId")
         if cid is None:
             continue
         entries.append(
